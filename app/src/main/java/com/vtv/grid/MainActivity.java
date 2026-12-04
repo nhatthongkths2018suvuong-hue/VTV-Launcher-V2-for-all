@@ -219,8 +219,14 @@ public class MainActivity extends Activity {
      * - Mở lại app trong vòng 10 phút kể từ lần thành công thì không gọi lại.
      */
     private void syncChannels() {
+        syncChannels(false);
+    }
+
+    /** force = true (bấm Home): bỏ qua quãng nghỉ 10 phút, luôn thử tải lại; lỗi thì im lặng giữ danh sách cũ. */
+    private void syncChannels(boolean force) {
         long t = android.os.SystemClock.elapsedRealtime();
-        if (syncing || destroyed || (lastOkSync != 0 && t - lastOkSync < 10 * 60 * 1000)) return;
+        if (syncing || destroyed) return;
+        if (!force && lastOkSync != 0 && t - lastOkSync < 10 * 60 * 1000) return;
         syncing = true;
         new Thread(new Runnable() {
             @Override
@@ -758,6 +764,7 @@ public class MainActivity extends Activity {
         setIntent(intent);
         if (intent != null && Intent.ACTION_MAIN.equals(intent.getAction())
                 && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            syncChannels(true); // mỗi lần bấm Home: cập nhật lại danh sách kênh từ Drive (nền, không báo gì nếu lỗi)
             if (resumed) {
                 js("window.nativeHome&&window.nativeHome()");
             } else {
